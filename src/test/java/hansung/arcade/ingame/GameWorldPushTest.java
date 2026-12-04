@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** 상자(P)를 몸으로 밀어 한 칸씩 옮기는 규칙 */
@@ -100,14 +101,57 @@ class GameWorldPushTest {
     }
 
     @Test
-    void 밀려_갈_칸이_블럭이거나_덤불이거나_맵_밖이면_밀리지_않는다() {
-        for (String row : new String[]{"1PB", "1PP", "1PT", "1P#", "1P"}) {
+    void 밀려_갈_칸이_블럭이거나_맵_밖이면_밀리지_않는다() {
+        for (String row : new String[]{"1PB", "1PP", "1P#", "1P"}) {
             GameWorld world = solo(row);
 
             walk(world, world.localPlayer(), Direction.RIGHT, 60);
 
             assertEquals(Tile.PUSH_BOX, world.map().tileAt(1, 0), row);
         }
+    }
+
+    @Test
+    void 상자를_덤불로_밀면_덤불_속으로_들어가_가려지고_다시_밀면_덤불이_남는다() {
+        GameWorld world = solo("1PT.#");
+        Player me = world.localPlayer();
+
+        walk(world, me, Direction.RIGHT, REACH_TICKS + PUSH_TICKS);
+        assertEquals(Tile.FLOOR, world.map().tileAt(1, 0));
+        assertEquals(Tile.PUSH_BOX, world.map().tileAt(2, 0));
+        assertTrue(world.map().hasBush(2, 0), "상자 위를 덤불이 덮는다");
+        assertTrue(world.map().isSolid(2, 0), "덤불 속 상자는 지나갈 수 없다");
+
+        // 따라가서 덤불 속 상자를 한 번 더 민다. 그 너머는 석상이라 한 칸만 밀린다
+        walk(world, me, Direction.RIGHT, 60);
+        assertEquals(Tile.BUSH, world.map().tileAt(2, 0));
+        assertEquals(Tile.PUSH_BOX, world.map().tileAt(3, 0));
+        assertFalse(world.map().hasBush(3, 0));
+    }
+
+    @Test
+    void 서버가_덤불_칸으로_민_상자도_덤불_속으로_옮긴다() {
+        GameWorld world = solo("1PT");
+
+        assertTrue(world.boxPusher().moveFromServer(1, 0, 2, 0, world.localPlayers()).isPresent());
+
+        assertEquals(Tile.FLOOR, world.map().tileAt(1, 0));
+        assertEquals(Tile.PUSH_BOX, world.map().tileAt(2, 0));
+        assertTrue(world.map().hasBush(2, 0));
+    }
+
+    @Test
+    void 덤불에_사람이_숨어_있으면_상자를_밀어_넣지_못한다() {
+        GameWorld world = duo("1PT2", "....");
+        Player me = world.localPlayer();
+        Player hidden = world.players().get(1);
+        walk(world, hidden, Direction.LEFT, 60);
+        assertEquals(2, hidden.col());
+
+        walk(world, me, Direction.RIGHT, 60);
+
+        assertEquals(Tile.PUSH_BOX, world.map().tileAt(1, 0));
+        assertEquals(Tile.BUSH, world.map().tileAt(2, 0));
     }
 
     @Test
