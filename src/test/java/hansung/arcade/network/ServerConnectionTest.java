@@ -207,7 +207,7 @@ class ServerConnectionTest {
 
     @Test
     void 메시지_모양_버전이_다르면_접속하지_않는다() {
-        server.hello("{\"type\":\"HELLO\",\"body\":{\"protocolVersion\":2}}");
+        server.hello("{\"type\":\"HELLO\",\"body\":{\"protocolVersion\":" + (Protocol.VERSION - 1) + "}}");
 
         ServerException failure = assertThrows(ServerException.class, this::open);
 

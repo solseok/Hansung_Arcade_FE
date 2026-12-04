@@ -29,7 +29,7 @@ public final class FakeServer implements AutoCloseable {
     private final ServerSocket server;
     private final BlockingQueue<JsonNode> received = new LinkedBlockingQueue<>();
     private final List<Socket> clients = new CopyOnWriteArrayList<>();
-    private volatile String hello = "{\"type\":\"HELLO\",\"body\":{\"protocolVersion\":1}}";
+    private volatile String hello = "{\"type\":\"HELLO\",\"body\":{\"protocolVersion\":" + Protocol.VERSION + "}}";
     private volatile Function<JsonNode, String> responder = request -> null;
 
     public FakeServer() throws IOException {

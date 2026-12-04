@@ -265,4 +265,34 @@ class WorldRendererBushTest {
         assertTrue(compared > 200);
         assertTrue(slide.offsetX() < 0);
     }
+
+    @Test
+    void 덤불_속으로_밀린_상자는_보이지_않고_그냥_덤불과_똑같이_그려진다() {
+        TileMap map = MapLoader.parse("fixture/hide-box", List.of("1PT", "..T"));
+        GameWorld world = new GameWorld(map, new PlayerProfile("부기", Mascot.SANGSANGBUGI));
+        Player me = world.localPlayer();
+        for (int i = 0; i < 40; i++) {
+            world.update(TICK, Map.of(me.id(), PlayerCommand.moving(Direction.RIGHT)));
+        }
+        // 캐릭터 그림이 비교할 칸에 겹치지 않게 맨 왼쪽 칸으로 비켜 선다
+        for (int i = 0; i < 40; i++) {
+            world.update(TICK, Map.of(me.id(), PlayerCommand.moving(Direction.LEFT)));
+        }
+        for (int i = 0; i < 30; i++) {
+            world.update(TICK, Map.of());
+        }
+        assertEquals(0, me.col());
+        assertEquals(Tile.PUSH_BOX, map.tileAt(2, 0));
+        assertTrue(world.boxPusher().slides().isEmpty(), "다 미끄러졌다");
+
+        BufferedImage canvas = draw(world, Concealment.forViewers(map, List.of()));
+
+        // (2,0) 덤불 속 상자 칸과 (2,1) 그냥 덤불 칸의 픽셀이 같다
+        for (int y = 0; y < T; y++) {
+            for (int x = 0; x < T; x++) {
+                assertEquals(canvas.getRGB(2 * T + x, y), canvas.getRGB(2 * T + x, T + y), "(%d, %d)".formatted(x, y));
+            }
+        }
+        assertTrue(paintedIn(canvas, 2 * T, 0, T, T) > 0, "덤불은 그린다");
+    }
 }
