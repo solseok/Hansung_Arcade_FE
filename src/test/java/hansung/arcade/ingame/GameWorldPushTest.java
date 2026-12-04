@@ -130,6 +130,17 @@ class GameWorldPushTest {
     }
 
     @Test
+    void 서버가_덤불_칸으로_민_상자도_덤불_속으로_옮긴다() {
+        GameWorld world = solo("1PT");
+
+        assertTrue(world.boxPusher().moveFromServer(1, 0, 2, 0, world.localPlayers()).isPresent());
+
+        assertEquals(Tile.FLOOR, world.map().tileAt(1, 0));
+        assertEquals(Tile.PUSH_BOX, world.map().tileAt(2, 0));
+        assertTrue(world.map().hasBush(2, 0));
+    }
+
+    @Test
     void 덤불에_사람이_숨어_있으면_상자를_밀어_넣지_못한다() {
         GameWorld world = duo("1PT2", "....");
         Player me = world.localPlayer();

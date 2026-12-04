@@ -583,7 +583,7 @@ public final class ServerRules {
     }
 
     /**
-     * BOX_MOVED. 밀린 상자가 (fromCol, fromRow)에서 (toCol, toRow)로 갔다. 맵 칸은 바로 옮기고(원래 칸은 바닥이 드러난다)
+     * BOX_MOVED. 밀린 상자가 (fromCol, fromRow)에서 (toCol, toRow)로 갔다. 맵 칸은 바로 옮기고(원래 칸은 바닥이나 덤불이 드러난다)
      * 그림만 {@link BoxPusher#SLIDE_SECONDS}초 동안 미끄러뜨린다. 보강된 상자는 남은 맞을 횟수째 옮겨진다.
      */
     public void boxMoved(int fromCol, int fromRow, int toCol, int toRow) {

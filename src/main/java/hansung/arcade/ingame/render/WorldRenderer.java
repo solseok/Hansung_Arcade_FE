@@ -151,7 +151,10 @@ public final class WorldRenderer {
         drawFlyingBalloons(g, field);
     }
 
-    /** row줄의 덤불이 아닌 물체. 밀려 미끄러지는 블럭은 떠난 칸과 도착 칸 사이에 그린다 */
+    /**
+     * row줄의 덤불이 아닌 물체. 밀려 미끄러지는 블럭은 떠난 칸과 도착 칸 사이에 그린다.
+     * 덤불 속에 들어가 멈춘 상자는 그리지 않는다. 덤불 그림이 칸을 다 덮지 않아(빌리지 덤불은 잎 사이가 빈다) 위에 덮으면 모서리가 보인다
+     */
     private void drawBlocks(Graphics2D g, TileMap map, BoxPusher pusher, int row) {
         for (int col = 0; col < map.columns(); col++) {
             Tile tile = map.tileAt(col, row);
@@ -159,6 +162,9 @@ public final class WorldRenderer {
                 continue;
             }
             Optional<SlidingBlock> slide = pusher.slidingInto(col, row);
+            if (slide.isEmpty() && map.hasBush(col, row)) {
+                continue;
+            }
             int dx = slide.map(SlidingBlock::offsetX).orElse(0);
             int dy = slide.map(SlidingBlock::offsetY).orElse(0);
             drawTile(g, map, tile, col, row, col * T + dx, row * T + dy);
