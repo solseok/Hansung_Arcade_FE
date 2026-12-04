@@ -117,11 +117,72 @@ class CharacterRecolorTest {
                 assertTrue(hasColorAround(frame, 40, 41, 22, 25, eye), pose + " 오른눈");
             }
         }
-        for (BufferedImage frame : frames(Mascot.HANSUNGNYANGI, "walk_left")) {
-            assertTrue(hasColorAround(frame, 21, 22, 22, 25, eye), "walk_left 눈");
+        for (String pose : List.of("left", "walk_left")) {
+            for (BufferedImage frame : frames(Mascot.HANSUNGNYANGI, pose)) {
+                assertTrue(hasColorAround(frame, 21, 22, 22, 25, eye), pose + " 눈");
+            }
         }
-        for (BufferedImage frame : frames(Mascot.HANSUNGNYANGI, "walk_right")) {
-            assertTrue(hasColorAround(frame, 47, 48, 22, 25, eye), "walk_right 눈");
+        for (String pose : List.of("right", "walk_right")) {
+            for (BufferedImage frame : frames(Mascot.HANSUNGNYANGI, pose)) {
+                assertTrue(hasColorAround(frame, 47, 48, 22, 25, eye), pose + " 눈");
+            }
+        }
+        // 바늘로 빠져나온 마지막 장은 서 있는 모습이다
+        BufferedImage escaped = frames(Mascot.HANSUNGNYANGI, "needle").get(4);
+        assertTrue(hasColorAround(escaped, 28, 29, 22, 25, eye), "needle 왼눈");
+        assertTrue(hasColorAround(escaped, 40, 41, 22, 25, eye), "needle 오른눈");
+    }
+
+    /** 게임에서 쓰는 그림 파일 (CharacterSprites가 읽는 것). die_1은 쓰지 않는다 */
+    private static final List<String> GAME_POSES = List.of("front", "back", "left", "right",
+            "walk_front", "walk_back", "walk_left", "walk_right", "bubble_1", "bubble_2", "bubble_3", "needle", "die_2");
+
+    @Test
+    void 꾸꾸_발은_어느_장에서도_칠하지_않고_스카프는_장마다_칠한다() {
+        for (String pose : GAME_POSES) {
+            List<BufferedImage> frames = frames(Mascot.KKUKKU, pose);
+            for (int i = 0; i < frames.size(); i++) {
+                BufferedImage frame = frames.get(i);
+                BufferedImage painted = CharacterRecolor.recolor(frame, Mascot.KKUKKU, CharacterColor.PURPLE);
+                int scarf = 0;
+                for (int y = 0; y < frame.getHeight(); y++) {
+                    for (int x = 0; x < frame.getWidth(); x++) {
+                        if (frame.getRGB(x, y) == painted.getRGB(x, y)) {
+                            continue;
+                        }
+                        // 발(55행 아래)과 기절할 때 머리 위 별(22행 위, die_2)은 칠하지 않는다
+                        assertTrue(y < 55, "%s[%d] 발 (%d, %d)".formatted(pose, i, x, y));
+                        assertTrue(!pose.equals("die_2") || y >= 22, "%s[%d] 별 (%d, %d)".formatted(pose, i, x, y));
+                        if (y >= 37) {
+                            scarf++;
+                        }
+                    }
+                }
+                // bubble_3은 고정색이 모두 물빛이 되어 칠할 것이 없다
+                if (!pose.equals("bubble_3")) {
+                    assertTrue(scarf > 0, "%s[%d] 스카프".formatted(pose, i));
+                }
+            }
+        }
+    }
+
+    @Test
+    void 꼬꼬_턱_밑_육수는_어느_장에서도_칠하지_않는다() {
+        FixedColorPart comb = FixedColorRegion.of(Mascot.KKOKKO).parts().get(0);
+        for (String pose : GAME_POSES) {
+            List<BufferedImage> frames = frames(Mascot.KKOKKO, pose);
+            for (int i = 0; i < frames.size(); i++) {
+                BufferedImage frame = frames.get(i);
+                BufferedImage painted = CharacterRecolor.recolor(frame, Mascot.KKOKKO, CharacterColor.GREEN);
+                for (int y = 28; y < frame.getHeight(); y++) {
+                    for (int x = 0; x < frame.getWidth(); x++) {
+                        int argb = frame.getRGB(x, y);
+                        if ((argb >>> 24) != 0 && comb.contains(argb & 0xFFFFFF)) {
+                            assertEquals(hex(argb), hex(painted.getRGB(x, y)), "%s[%d] 육수 (%d, %d)".formatted(pose, i, x, y));
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -209,10 +270,7 @@ class CharacterRecolorTest {
                 }
                 double[] first = fading(mascot, "bubble_1", color);
                 double[] second = fading(mascot, "bubble_2", color);
-                // 꾸꾸의 bubble_2는 고정색이 다 물빛이 되어 다시 칠하지 않는다. 원래 그림처럼 흐리다
-                if (second[2] == 0) {
-                    continue;
-                }
+                assertTrue(second[2] > 0, mascot + " bubble_2 에도 칠한 픽셀이 있다");
                 String what = "%s %s bubble_1 %.3f/%.3f, bubble_2 %.3f/%.3f".formatted(mascot, color,
                         first[0], first[1], second[0], second[1]);
                 assertTrue(second[0] < 0.8 * first[0], "채도 " + what);
@@ -369,22 +427,21 @@ class CharacterRecolorTest {
     }
 
     /**
-     * mascot의 pose 그림에서 원래 고정색인 픽셀을 color로 다시 칠했을 때의 평균 채도, 물빛과의 평균 OKLab 거리, 픽셀 수
+     * mascot의 pose 그림을 color로 다시 칠했을 때 칠해진(바뀐) 픽셀의 평균 채도, 물빛과의 평균 OKLab 거리, 픽셀 수
      */
     private static double[] fading(Mascot mascot, String pose, CharacterColor color) {
-        FixedColorRegion region = FixedColorRegion.of(mascot);
         double chroma = 0;
         double contrast = 0;
         int count = 0;
-        String path = CharacterSprites.DIRECTORY + mascot.id() + "_" + pose + ".bmp";
-        for (BufferedImage frame : SpriteSheet.find(path).orElseThrow().frames(CharacterSprites.FRAME_SIZE)) {
+        for (BufferedImage frame : frames(mascot, pose)) {
+            BufferedImage painted = CharacterRecolor.recolor(frame, mascot, color);
             for (int y = 0; y < frame.getHeight(); y++) {
                 for (int x = 0; x < frame.getWidth(); x++) {
                     int argb = frame.getRGB(x, y);
-                    if ((argb >>> 24) == 0 || !region.contains(argb & 0xFFFFFF)) {
+                    if ((argb >>> 24) == 0 || argb == painted.getRGB(x, y)) {
                         continue;
                     }
-                    Oklch recolored = Oklch.fromRgb(CharacterRecolor.recolorRgb(mascot, color, argb));
+                    Oklch recolored = Oklch.fromRgb(painted.getRGB(x, y));
                     chroma += recolored.c();
                     contrast += labDistance(recolored, WATER);
                     count++;

@@ -23,17 +23,18 @@ import java.util.function.IntPredicate;
 record TopBlob(int minPixels, int fromRow) {
 
     /**
-     * image 가운데 (x0, 0)에서 시작하는 width × image 높이 칸에서 칠할 덩어리의 픽셀.
+     * 그림 한 장 image에서 칠할 덩어리의 픽셀.
      *
      * @param member 이 부분의 색(0xRRGGBB)인지
-     * @return [y][x - x0] 가 true면 칠할 픽셀
+     * @return [y][x] 가 true면 칠할 픽셀
      */
-    boolean[][] pick(BufferedImage image, int x0, int width, IntPredicate member) {
+    boolean[][] pick(BufferedImage image, IntPredicate member) {
+        int width = image.getWidth();
         int height = image.getHeight();
         boolean[][] candidate = new boolean[height][width];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                int argb = image.getRGB(x0 + x, y);
+                int argb = image.getRGB(x, y);
                 candidate[y][x] = (argb >>> 24) != 0 && member.test(argb & 0xFFFFFF);
             }
         }

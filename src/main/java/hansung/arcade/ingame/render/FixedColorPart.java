@@ -11,7 +11,7 @@ import java.util.Optional;
  * 둘 다 고른 색이 된다. 대표색 하나로 모두 옮기면 대표색과 밝기가 먼 부분은 고른 색의 아주 옅은 색이 되어 잘 안 보인다.
  */
 final class FixedColorPart {
-    // Eclipse 증분 컴파일이 record에서 멈춘 적이 있어 FixedColorRegion과 같이 불변 클래스로 둔다
+    // FixedColorRegion(Eclipse 증분 컴파일이 그 record에서 멈췄다)과 같은 모양의 불변 클래스로 둔다
 
     /**
      * 이 부분을 대표하는 원래 색. 다시 칠하면 이 색이 고른 색과 똑같아지고, 나머지 색은 이 색과의

@@ -7,6 +7,7 @@ import hansung.arcade.ingame.entity.Mascot;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.IntPredicate;
 
 /**
  * 캐릭터 그림의 고정색 부분({@link FixedColorRegion})을 고른 색({@link CharacterColor})으로 다시 칠한다.
@@ -38,7 +39,8 @@ public final class CharacterRecolor {
 
     /**
      * mascot 그림 image의 고정색 부분을 color로 칠한 새 그림. 원본은 그대로 둔다.
-     * 시트에서 자른 한 장도, 같은 크기의 정사각형 장이 가로로 이어 붙은 시트도 된다(장마다 칠할 자리를 따로 본다).
+     * 시트에서 자른 한 장({@link CharacterSprites#FRAME_SIZE} 정사각형)을 받는다. 칠할 자리({@link TopBlob})는 그 장 안의
+     * 좌표로 보므로, 초상화처럼 일부만 쓸 그림도 자르기 전에 칠한다.
      * 투명한 픽셀과 고정색이 아닌 픽셀, 칠할 자리 밖의 픽셀은 그대로 옮긴다.
      *
      * @param color 칠할 색. null이면 원래 색 그대로라 image를 그대로 돌려준다
@@ -69,28 +71,25 @@ public final class CharacterRecolor {
         return out;
     }
 
-    /**
-     * 칠할 자리가 정해진 부분의 색이지만 그 자리 밖이라 칠하지 않을 픽셀. 높이와 같은 폭의 장으로 나눠 장마다 본다.
-     * 폭이 높이로 나누어떨어지지 않으면 그림 전체를 한 장으로 본다
-     */
+    /** 칠할 자리가 정해진 부분의 색이지만 그 자리 밖이라 칠하지 않을 픽셀 */
     private static boolean[][] outsidePlacement(BufferedImage image, FixedColorRegion region) {
         int w = image.getWidth();
         int h = image.getHeight();
         boolean[][] outside = new boolean[h][w];
-        int frameWidth = w % h == 0 ? h : w;
         for (FixedColorPart part : region.parts()) {
             TopBlob placement = part.placement().orElse(null);
             if (placement == null) {
                 continue;
             }
-            for (int x0 = 0; x0 < w; x0 += frameWidth) {
-                boolean[][] picked = placement.pick(image, x0, frameWidth, part::contains);
-                for (int y = 0; y < h; y++) {
-                    for (int x = 0; x < frameWidth; x++) {
-                        int argb = image.getRGB(x0 + x, y);
-                        if (!picked[y][x] && (argb >>> 24) != 0 && part.contains(argb & 0xFFFFFF)) {
-                            outside[y][x0 + x] = true;
-                        }
+            // 색이 부분에 드는지는 OKLCH로 바꿔 봐야 알아 비싸다. 팔레트 그림이라 색이 몇십 개뿐이므로 색마다 한 번만 본다
+            Map<Integer, Boolean> members = new HashMap<>();
+            IntPredicate member = rgb -> members.computeIfAbsent(rgb, part::contains);
+            boolean[][] picked = placement.pick(image, member);
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int argb = image.getRGB(x, y);
+                    if (!picked[y][x] && (argb >>> 24) != 0 && member.test(argb & 0xFFFFFF)) {
+                        outside[y][x] = true;
                     }
                 }
             }
