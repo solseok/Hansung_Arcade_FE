@@ -165,10 +165,13 @@ public final class WorldRenderer {
         }
     }
 
-    /** row줄의 덤불. 화면을 보는 플레이어가 들어간 덤불은 반투명하게 그려 안에 든 것이 비쳐 보인다 */
+    /**
+     * row줄의 덤불. 화면을 보는 플레이어가 들어간 덤불은 반투명하게 그려 안에 든 것이 비쳐 보인다.
+     * 덤불 속으로 밀려 들어간 상자 위에도 덤불을 그려 상자를 가린다
+     */
     private void drawBushes(Graphics2D g, TileMap map, int row, Concealment concealment) {
         for (int col = 0; col < map.columns(); col++) {
-            if (map.tileAt(col, row) != Tile.BUSH) {
+            if (!map.hasBush(col, row)) {
                 continue;
             }
             if (concealment.isRevealedBush(col, row)) {

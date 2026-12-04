@@ -138,14 +138,60 @@ class TileMapTest {
     }
 
     @Test
-    void 상자는_덤불이나_다른_블럭이_놓인_칸으로_옮길_수_없다() {
-        TileMap map = layered("._._", ".PTB");
+    void 상자는_다른_블럭이_놓인_칸이나_맵_밖으로_옮길_수_없다() {
+        TileMap map = layered("._._", ".PBT");
 
         assertThrows(IllegalArgumentException.class, () -> map.moveBlock(1, 0, 2, 0));
         map.moveBlock(1, 0, 0, 0);
         assertThrows(IllegalArgumentException.class, () -> map.moveBlock(0, 0, 0, 1));
         assertEquals(Tile.PUSH_BOX, map.tileAt(0, 0));
         assertEquals(Tile.ROAD, map.tileAt(1, 0));
+        assertEquals(Tile.BLOCK, map.tileAt(2, 0));
+        assertFalse(map.canTakeBlock(2, 0));
+        assertTrue(map.canTakeBlock(3, 0), "덤불 칸에는 옮겨 놓을 수 있다");
+    }
+
+    @Test
+    void 상자를_덤불로_옮기면_덤불이_상자를_덮고_밀려_나가면_덤불이_다시_드러난다() {
+        TileMap map = layered("....", ".PT.");
+
+        map.moveBlock(1, 0, 2, 0);
+        assertEquals(Tile.PUSH_BOX, map.tileAt(2, 0));
+        assertTrue(map.hasBush(2, 0));
+        assertFalse(map.hasBush(1, 0));
+
+        map.moveBlock(2, 0, 3, 0);
         assertEquals(Tile.BUSH, map.tileAt(2, 0));
+        assertTrue(map.hasBush(2, 0));
+        assertEquals(Tile.PUSH_BOX, map.tileAt(3, 0));
+        assertFalse(map.hasBush(3, 0));
+    }
+
+    @Test
+    void 덤불_속_상자가_부서지면_덤불이_남고_보강된_상자는_맞아도_덤불_속에_있다() {
+        TileMap map = layered(".....", ".PTcT");
+        map.moveBlock(1, 0, 2, 0);
+        map.moveBlock(3, 0, 4, 0);
+
+        assertTrue(map.hitBlock(2, 0), "상자가 다 부서졌다");
+        assertEquals(Tile.BUSH, map.tileAt(2, 0));
+
+        assertFalse(map.hitBlock(4, 0));
+        assertEquals(Tile.HARD_BLOCK_2, map.tileAt(4, 0));
+        assertTrue(map.hasBush(4, 0));
+    }
+
+    @Test
+    void 서버가_덤불_속_상자_칸을_바닥이나_덤불로_알려_오면_덤불만_남는다() {
+        TileMap map = layered("...", ".PT");
+        map.moveBlock(1, 0, 2, 0);
+        map.setBlock(2, 0, Tile.FLOOR);
+        assertEquals(Tile.BUSH, map.tileAt(2, 0));
+
+        map.setBlock(2, 0, Tile.PUSH_BOX);
+        map.setBlock(2, 0, Tile.BUSH);
+        assertEquals(Tile.BUSH, map.tileAt(2, 0));
+        map.setBlock(2, 0, Tile.FLOOR);
+        assertEquals(Tile.FLOOR, map.tileAt(2, 0), "덤불이라고 알려 온 뒤에는 덤불 밑 상자가 없다");
     }
 }

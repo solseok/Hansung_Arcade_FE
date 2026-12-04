@@ -21,8 +21,8 @@ import java.util.Set;
  * 몸으로 미는 블럭({@link Tile#isPushable()}). Swing에 의존하지 않는다.
  *
  * <p>보통 상태의 플레이어가 한 방향으로 걷다가 바로 앞(몸 가운데 칸의 다음 칸) 블럭에 막힌 채 {@link #PUSH_SECONDS}초를
- * 계속 밀면, 블럭이 그 방향으로 한 칸 밀린다. 밀려 갈 칸이 바닥이고(블럭·덤불·맵 밖이 아니고) 물풍선·아이템·플레이어·물줄기가
- * 없어야 밀린다. 맵 칸은 미는 순간 옮기고, 그림만 {@link #SLIDE_SECONDS}초 동안 미끄러진다.
+ * 계속 밀면, 블럭이 그 방향으로 한 칸 밀린다. 밀려 갈 칸이 바닥이나 덤불이고(블럭·맵 밖이 아니고) 물풍선·아이템·플레이어·물줄기가
+ * 없어야 밀린다. 덤불로 밀린 블럭은 덤불 속으로 들어가 가려진다({@link TileMap#hasBush}). 맵 칸은 미는 순간 옮기고, 그림만 {@link #SLIDE_SECONDS}초 동안 미끄러진다.
  * 미끄러지는 동안에는 그 블럭을 다시 밀 수 없다.</p>
  *
  * <p>온라인 경기는 서버가 민다. 밀 때가 되면 {@link #requestPush}가 밀어 달라고 할 칸을 돌려주고, 서버가 알린 대로
@@ -55,7 +55,7 @@ public final class BoxPusher {
      * player가 이번 틱에 input 쪽으로 움직이려 한 뒤에 부른다. 막혀서 못 움직였고 앞 칸이 밀리는 블럭이면 민 시간을 쌓고,
      * 다 찼으면 블럭을 한 칸 민다. 움직였거나, 방향을 바꿨거나, 손을 뗐으면 민 시간은 처음부터 다시 센다.
      *
-     * @param occupied 블럭을 밀어 넣을 수 없는 칸 (물풍선·아이템·플레이어·물줄기가 있는 칸). 맵의 블럭·덤불은 여기서 따로 본다
+     * @param occupied 블럭을 밀어 넣을 수 없는 칸 (물풍선·아이템·플레이어·물줄기가 있는 칸). 맵의 블럭은 여기서 따로 본다
      * @return 이번에 블럭을 밀었으면 그 미끄러짐
      */
     public Optional<SlidingBlock> push(Player player, Direction input, double dt, Obstacles occupied) {
@@ -82,11 +82,11 @@ public final class BoxPusher {
      * 그 순간 몸이 걸쳐 있는 플레이어는 블럭에 갇히지 않도록 그 칸을 벗어날 때까지 지나갈 수 있다 ({@link #lets}).</p>
      *
      * @param players 이 컴퓨터의 플레이어 (키로 움직이며 막힌 칸을 보는 사람)
-     * @return 옮겼으면 그 미끄러짐. from 칸에 밀리는 블럭이 없거나 to 칸이 맵 밖이거나 바닥이 아니면 옮기지 않고 비어 있다
+     * @return 옮겼으면 그 미끄러짐. from 칸에 밀리는 블럭이 없거나 to 칸이 맵 밖이거나 바닥·덤불이 아니면 옮기지 않고 비어 있다
      */
     public Optional<SlidingBlock> moveFromServer(int fromCol, int fromRow, int toCol, int toRow, List<Player> players) {
         if (!map.isInside(fromCol, fromRow) || !map.tileAt(fromCol, fromRow).isPushable()
-                || !map.isInside(toCol, toRow) || !map.tileAt(toCol, toRow).isGround()) {
+                || !map.canTakeBlock(toCol, toRow)) {
             return Optional.empty();
         }
         // 미끄러지던 블럭이 또 밀렸으면 앞의 미끄러짐은 끝낸다
@@ -190,7 +190,7 @@ public final class BoxPusher {
     }
 
     private boolean canReceive(int col, int row, Obstacles occupied) {
-        return map.isInside(col, row) && map.tileAt(col, row).isGround() && !occupied.blocks(col, row);
+        return map.canTakeBlock(col, row) && !occupied.blocks(col, row);
     }
 
     /** 한 플레이어가 direction 쪽으로 (col, row) 블럭을 seconds초 밀었다 */
