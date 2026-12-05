@@ -109,6 +109,24 @@ class CharacterRecolorTest {
     }
 
     @Test
+    void 한성냥이_귀와_꼬리는_고른_색보다_옅게_칠하고_가방_글자는_고른_색_그대로다() {
+        BufferedImage front = frames(Mascot.HANSUNGNYANGI, "front").get(0);
+        assertEquals(hex(0xF07E72), hex(front.getRGB(22, 8)), "귀 바탕");
+        assertEquals(hex(0xE43A3E), hex(front.getRGB(30, 50)), "배 글자");
+        for (CharacterColor color : CharacterColor.values()) {
+            BufferedImage painted = CharacterRecolor.recolor(front, Mascot.HANSUNGNYANGI, color);
+            Oklch target = color.oklch();
+            Oklch ear = Oklch.fromRgb(painted.getRGB(22, 8));
+            Oklch tail = Oklch.fromRgb(painted.getRGB(52, 50));
+            for (Oklch pale : List.of(ear, tail)) {
+                assertTrue(pale.l() > target.l(), color + " 밝기 " + pale);
+                assertTrue(pale.c() < 0.85 * target.c(), color + " 채도 " + pale);
+            }
+            assertEquals(hex(color.rgb()), hex(painted.getRGB(30, 50)), color + " 배 글자");
+        }
+    }
+
+    @Test
     void 한성냥이_서_있는_그림과_걷는_그림에_눈이_있다() {
         int eye = 0x1A1C34;
         for (String pose : List.of("front", "walk_front")) {
