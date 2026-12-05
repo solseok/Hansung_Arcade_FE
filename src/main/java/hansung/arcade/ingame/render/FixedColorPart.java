@@ -2,6 +2,7 @@ package hansung.arcade.ingame.render;
 
 import hansung.arcade.core.ui.Oklch;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -45,9 +46,14 @@ final class FixedColorPart {
         return part;
     }
 
+    /** sRGB 색 목록(0xRRGGBB)을 이 부분의 색으로 더한 부분. 이 색들도 같은 대표색 기준으로 옮긴다 */
+    FixedColorPart withColors(int... colors) {
+        return new FixedColorPart(anchorRgb, concat(ranges, exactly(colors)), fadedRanges, placement);
+    }
+
     /** 옅어진 물풍선 속 색 범위 faded를 더한 부분 */
     FixedColorPart withFaded(OklchRange... faded) {
-        return new FixedColorPart(anchorRgb, ranges, List.of(faded), placement);
+        return new FixedColorPart(anchorRgb, ranges, concat(fadedRanges, faded), placement);
     }
 
     /** 옅어진 물풍선 속 sRGB 색 목록을 더한 부분 */
@@ -82,6 +88,12 @@ final class FixedColorPart {
     boolean isFaded(int rgb) {
         Oklch color = Oklch.fromRgb(rgb);
         return !anyContains(ranges, color) && anyContains(fadedRanges, color);
+    }
+
+    private static List<OklchRange> concat(List<OklchRange> first, OklchRange... more) {
+        List<OklchRange> all = new ArrayList<>(first);
+        all.addAll(List.of(more));
+        return all;
     }
 
     private static OklchRange[] exactly(int... colors) {

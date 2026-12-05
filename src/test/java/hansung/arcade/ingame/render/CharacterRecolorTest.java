@@ -109,6 +109,29 @@ class CharacterRecolorTest {
     }
 
     @Test
+    void 한성냥이_귀와_꼬리는_고른_색보다_옅게_칠하고_가방_글자는_고른_색_그대로다() {
+        BufferedImage front = frames(Mascot.HANSUNGNYANGI, "front").get(0);
+        assertEquals(hex(0xF07E72), hex(front.getRGB(22, 8)), "귀 바탕");
+        assertEquals(hex(0xE43A3E), hex(front.getRGB(30, 50)), "배 글자");
+        assertEquals(hex(0xD6605A), hex(front.getRGB(52, 50)), "꼬리");
+        // 옅어진 물풍선 속 글자(범위)와 귀(색 목록)가 둘 다 남는다. 뒤에 더한 것이 앞의 것을 덮지 않는다
+        FixedColorRegion region = FixedColorRegion.of(Mascot.HANSUNGNYANGI);
+        assertTrue(region.isFaded(0x9A92B3), "옅어진 물풍선 속 글자");
+        assertTrue(region.isFaded(0xA3BAD4), "옅어진 물풍선 속 귀");
+        for (CharacterColor color : CharacterColor.values()) {
+            BufferedImage painted = CharacterRecolor.recolor(front, Mascot.HANSUNGNYANGI, color);
+            Oklch target = color.oklch();
+            Oklch ear = Oklch.fromRgb(painted.getRGB(22, 8));
+            Oklch tail = Oklch.fromRgb(painted.getRGB(52, 50));
+            for (Oklch pale : List.of(ear, tail)) {
+                assertTrue(pale.l() > target.l(), color + " 밝기 " + pale);
+                assertTrue(pale.c() < 0.85 * target.c(), color + " 채도 " + pale);
+            }
+            assertEquals(hex(color.rgb()), hex(painted.getRGB(30, 50)), color + " 배 글자");
+        }
+    }
+
+    @Test
     void 한성냥이_서_있는_그림과_걷는_그림에_눈이_있다() {
         int eye = 0x1A1C34;
         for (String pose : List.of("front", "walk_front")) {
