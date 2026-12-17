@@ -13,10 +13,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class ResultVoiceTest {
 
     @Test
-    void 지면_Lose_비기면_Draw_목소리고_이기면_목소리가_없다() {
+    void 이기면_Win_지면_Lose_비기면_Draw_목소리다() {
         assertEquals(Optional.of("Ntc_Lose"), ResultVoice.key(Outcome.LOSE));
         assertEquals(Optional.of("Ntc_Draw"), ResultVoice.key(Outcome.DRAW));
-        assertEquals(Optional.empty(), ResultVoice.key(Outcome.WIN));
+        assertEquals(Optional.of("Ntc_Win"), ResultVoice.key(Outcome.WIN));
     }
 
     @Test

@@ -5,21 +5,21 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 경기가 끝났을 때 이 컴퓨터의 플레이어 승패에 따라 나는 목소리. 지면 "Lose..", 비기면 "Draw".
- * 소리 파일은 사용자가 준 음원 묶음(zmdk)의 resources/sounds/Ntc_Lose.mp3, Ntc_Draw.mp3 이다.
+ * 경기가 끝났을 때 이 컴퓨터의 플레이어 승패에 따라 나는 목소리. 이기면 "Win!", 지면 "Lose..", 비기면 "Draw".
+ * Ntc_Lose·Ntc_Draw는 사용자가 준 음원 묶음(zmdk)의 파일이다. zmdk·zmdk2에 이길 때 목소리가 없어,
+ * Ntc_Win은 사용자가 준 GAME-CrazyAcade 프로젝트의 예전 Win.wav를 MP3로 바꿔 넣었다.
  *
- * <p>그 묶음에는 이길 때 목소리가 없어 이기면 목소리를 내지 않는다. 예전에 끝날 때 내던 Ntc_GameEnd는
- * 로그아웃 때 나는 "bye bye" 곡이라 경기 결과에는 쓰지 않는다.</p>
+ * <p>예전에 끝날 때 내던 Ntc_GameEnd는 로그아웃 때 나는 "bye bye" 곡이라 경기 결과에는 쓰지 않는다.</p>
  */
 public final class ResultVoice {
 
     private ResultVoice() {
     }
 
-    /** outcome에 맞는 목소리 파일 이름(확장자 빼고). 이기면 비어 있다 */
+    /** outcome에 맞는 목소리 파일 이름(확장자 빼고) */
     public static Optional<String> key(GameResult.Outcome outcome) {
         return switch (outcome) {
-            case WIN -> Optional.empty();
+            case WIN -> Optional.of("Ntc_Win");
             case LOSE -> Optional.of("Ntc_Lose");
             case DRAW -> Optional.of("Ntc_Draw");
         };
@@ -27,7 +27,7 @@ public final class ResultVoice {
 
     /** 모든 목소리 파일 이름. 게임에 들어가기 전에 미리 풀어 둘 때 쓴다 */
     public static List<String> keys() {
-        return List.of("Ntc_Lose", "Ntc_Draw");
+        return List.of("Ntc_Win", "Ntc_Lose", "Ntc_Draw");
     }
 
     /**
