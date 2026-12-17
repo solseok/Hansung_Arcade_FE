@@ -334,7 +334,7 @@ class ServerRulesTest {
         server.playerTrapped(OTHER, 3, 5_000);
         world.takeSounds();
         server.playerPopped(OTHER, (long) ME, "TOUCH");
-        assertEquals(Set.of(GameSound.POP, GameSound.DIE), Set.copyOf(world.takeSounds()));
+        assertEquals(List.of(GameSound.DIE), world.takeSounds());
     }
 
     @Test
