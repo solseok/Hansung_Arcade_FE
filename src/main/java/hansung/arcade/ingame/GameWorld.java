@@ -297,10 +297,10 @@ public final class GameWorld {
         boxPusher.advance(dt);
         if (playing) {
             for (BattleRules.Touch touch : battleRules.settle()) {
-                sounds.add(switch (touch) {
-                    case POP -> GameSound.POP;
-                    case RESCUE -> GameSound.RESCUE;
-                });
+                // 닿아서 터뜨린 것은 탈락 때 물방울 터지는 소리(DIE)가 나므로 따로 내지 않는다
+                if (touch == BattleRules.Touch.RESCUE) {
+                    sounds.add(GameSound.RESCUE);
+                }
             }
             pickUpItems();
         }

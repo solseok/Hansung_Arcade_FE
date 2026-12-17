@@ -22,6 +22,7 @@ import hansung.arcade.ingame.render.CharacterSprites;
 import hansung.arcade.ingame.render.ItemSprites;
 import hansung.arcade.ingame.render.Tileset;
 import hansung.arcade.outgame.GamePreviewScene;
+import hansung.arcade.outgame.ResultVoice;
 import hansung.arcade.network.ServerClient;
 import hansung.arcade.outgame.LocalPicks;
 import hansung.arcade.outgame.LoginPanel;
@@ -108,8 +109,8 @@ public final class StartScreenStep implements BootStep {
                 scenes.register("lobby", new LobbyPanel(session, scenes));
                 scenes.register("waiting", new WaitingRoomPanel(session, scenes));
                 GamePreviewScene game = new GamePreviewScene(scenes, skin, characters, balloons, items, airplanes);
-                // 결과는 게임 화면 위 모달로 뜨므로, 끝나는 소리는 경기가 끝나는 때 낸다
-                game.setOnGameOver(() -> Sound.play("Ntc_GameEnd"));
+                // 결과는 게임 화면 위 모달로 뜨므로, 승패 목소리(지면 Lose.., 비기면 Draw)는 경기가 끝나는 때 낸다
+                game.setOnGameOver(outcome -> ResultVoice.key(outcome).ifPresent(Sound::play));
                 // Ready·Start, 물풍선·아이템 같은 인게임 소리와 맵마다 다른 BGM
                 game.setSoundSink(sound -> Sound.play(sound.key()));
                 game.setOnGameStart(theme -> Sound.playBgm(Sound.bgmForMap(theme)));
@@ -134,6 +135,7 @@ public final class StartScreenStep implements BootStep {
                 });
                 // 게임에 들어갈 때 처음 나는 효과음이 늦지 않게 미리 풀어 둔다
                 Sound.preload(GameSound.keys());
+                Sound.preload(ResultVoice.keys());
                 context.register(LobbyService.class, service);
                 context.register(SceneManager.class, scenes);
                 scenes.show(screen, null);
