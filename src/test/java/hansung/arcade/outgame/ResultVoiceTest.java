@@ -9,7 +9,6 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ResultVoiceTest {
 
@@ -35,9 +34,10 @@ class ResultVoiceTest {
     @Test
     void 이_컴퓨터의_플레이어_결과_중_가장_좋은_것을_고른다() {
         GameResult result = result(Outcome.LOSE, Outcome.WIN, Outcome.DRAW);
-        assertEquals(Outcome.LOSE, ResultVoice.localOutcome(result, Set.of(1)));
-        assertEquals(Outcome.WIN, ResultVoice.localOutcome(result, Set.of(1, 2)));
-        assertEquals(Outcome.DRAW, ResultVoice.localOutcome(result, Set.of(1, 3)));
-        assertThrows(IllegalArgumentException.class, () -> ResultVoice.localOutcome(result, Set.of(9)));
+        assertEquals(Optional.of(Outcome.LOSE), ResultVoice.localOutcome(result, Set.of(1)));
+        assertEquals(Optional.of(Outcome.WIN), ResultVoice.localOutcome(result, Set.of(1, 2)));
+        assertEquals(Optional.of(Outcome.DRAW), ResultVoice.localOutcome(result, Set.of(1, 3)));
+        assertEquals(Optional.empty(), ResultVoice.localOutcome(result, Set.of(9)));
+        assertEquals(Optional.empty(), ResultVoice.localOutcome(new GameResult(List.of()), Set.of(1)));
     }
 }

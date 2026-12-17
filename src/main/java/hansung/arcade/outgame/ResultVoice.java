@@ -33,14 +33,12 @@ public final class ResultVoice {
     /**
      * 이 컴퓨터의 플레이어들(local)이 받은 결과 가운데 가장 좋은 것. 한 키보드 2인이 서로 다른 편이라
      * 한 명은 이기고 한 명은 졌으면 이 컴퓨터에서 누군가 이긴 것으로 본다.
-     *
-     * @throws IllegalArgumentException 결과에 이 컴퓨터의 플레이어가 없으면
+     * 결과에 이 컴퓨터의 플레이어가 없으면(서버가 빈 standings를 보낸 경우 등) 비어 있다.
      */
-    public static GameResult.Outcome localOutcome(GameResult result, Collection<Integer> local) {
+    public static Optional<GameResult.Outcome> localOutcome(GameResult result, Collection<Integer> local) {
         return result.standings().stream()
                 .filter(standing -> local.contains(standing.playerId()))
                 .map(GameResult.Standing::outcome)
-                .min((a, b) -> Integer.compare(a.order(), b.order()))
-                .orElseThrow(() -> new IllegalArgumentException("결과에 이 컴퓨터의 플레이어가 없습니다: " + local));
+                .min((a, b) -> Integer.compare(a.order(), b.order()));
     }
 }

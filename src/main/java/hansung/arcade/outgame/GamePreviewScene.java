@@ -120,7 +120,7 @@ public final class GamePreviewScene implements Scene {
 
     /** 경기가 끝났을 때 이 컴퓨터의 플레이어 결과(가장 좋은 것)와 함께 한 번 불린다 (결과 목소리 등) */
     public void setOnGameOver(Consumer<GameResult.Outcome> listener) {
-        onGameOver = listener;
+        onGameOver = Objects.requireNonNull(listener);
     }
 
     /** 게임에서 난 소리(Ready·Start, 물풍선, 아이템, 나가기 등)를 받을 곳 */
@@ -163,8 +163,9 @@ public final class GamePreviewScene implements Scene {
         Set<Integer> local = start.players().stream().limit(start.localPlayers())
                 .map(GameStartInfo.PlayerInfo::id).collect(Collectors.toSet());
         overlay.show(result, local);
-        onGameOver.accept(ResultVoice.localOutcome(result, local));
         clock.restart();
+        // 결과에 이 컴퓨터의 플레이어가 없으면 목소리 없이 결과 연출만 이어 간다
+        ResultVoice.localOutcome(result, local).ifPresent(onGameOver);
     }
 
     private void tickOverlay() {
