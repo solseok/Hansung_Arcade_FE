@@ -113,7 +113,6 @@ class GameWorldSoundTest {
         List<GameSound> died = ticks(world, (int) Math.round(Player.TRAP_SECONDS / TICK) + 2, Map.of());
         assertFalse(me.isAlive());
         assertTrue(died.contains(GameSound.DIE), died.toString());
-        assertFalse(died.contains(GameSound.POP), "시간이 다 돼 탈락하면 탈락 소리만 난다");
     }
 
     /** 한 컴퓨터에서 여럿이 하는 경기. profiles 차례로 1, 2, 3번 스폰에 선다 */
@@ -128,7 +127,7 @@ class GameWorldSoundTest {
     }
 
     @Test
-    void 갇힌_상대에게_닿아_터뜨리면_터뜨리는_소리와_탈락_소리가_난다() {
+    void 갇힌_상대에게_닿아_터뜨리면_물방울_터지는_소리만_난다() {
         GameWorld world = together(MatchMode.SOLO, List.of(new PlayerProfile("부기", Mascot.SANGSANGBUGI),
                 new PlayerProfile("냥이", Mascot.KKOKKO)), "1...2");
         Player trapped = world.localPlayers().get(0);
@@ -140,7 +139,8 @@ class GameWorldSoundTest {
 
         assertFalse(trapped.isAlive());
         assertEquals(1, world.match().kills(toucher.id()));
-        assertEquals(Set.of(GameSound.POP, GameSound.DIE), Set.copyOf(heard));
+        // 예전에는 버튼 소리(Bt_c_Pop)를 함께 냈다
+        assertEquals(List.of(GameSound.DIE), heard);
     }
 
     @Test
